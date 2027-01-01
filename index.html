@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2026 아날로그 캘린더 (◯ · △ · ✕)</title>
+<style>
+  :root {
+    --desk: #e8e2d5;
+    --paper: #fffdf8;
+    --paper-muted: #f3eee4;
+    --paper-empty: #faf7f1;
+    --ink: #22201d;
+    --ink-soft: #666057;
+    --rule: #cfc7b8;
+    --rule-strong: #2c2823;
+    --sun: #c62828;
+    --sat: #1d4ed8;
+    --mark-o: #15803d;
+    --mark-t: #d97706;
+    --mark-x: #b91c1c;
+    --font-serif: "Noto Serif KR", "Nanum Myeongjo", "Batang", "Georgia", serif;
+    --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px 12px 64px;
+    background: radial-gradient(circle at 20% 0%, rgba(255,255,255,0.35), transparent 55%), var(--desk);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+
+  .toolbar {
+    position: sticky;
+    top: 10px;
+    z-index: 40;
+    background: rgba(255,253,248,0.96);
+    backdrop-filter: blur(8px);
+    border: 1.5px solid #c5bcab;
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(44,40,35,0.14);
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toolbar-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .title-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toolbar-title { font-weight: 800; font-size: 15px; letter-spacing: -0.02em; }
+  .file-status {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #efe9de;
+    color: var(--ink-soft);
+    border: 1px solid #d5ccbc;
+    font-weight: 600;
+  }
+  .file-status.connected { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .file-status.dirty { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid #c8bfb0;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.12s ease, transform 0.08s ease;
+  }
+  button:hover { background: #f3eee4; }
+  button:active { transform: scale(0.97); }
+  button.btn-link { background: #14532d; border-color: #14532d; color: #fff; }
+  button.btn-link:hover { background: #166534; }
+  button.btn-save { background: #1e293b; border-color: #1e293b; color: #fff; }
+  button.btn-save:hover { background: #334155; }
+
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px dashed #d8d0c1;
+    padding-top: 8px;
+    font-size: 12.5px;
+  }
+  .stats-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f5f0e6;
+    border: 1px solid #dfd7c8;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-weight: 700;
+  }
+  .chip-o { color: var(--mark-o); }
+  .chip-t { color: var(--mark-t); }
+  .chip-x { color: var(--mark-x); }
+  .tip-text { color: var(--ink-soft); font-size: 11.5px; }
+
+  .year-banner {
+    background: var(--paper);
+    border: 1px solid #d5ccbc;
+    border-top: 6px solid var(--rule-strong);
+    border-radius: 4px 4px 2px 2px;
+    box-shadow: 0 8px 22px rgba(44,40,35,0.1);
+    padding: 26px 24px 22px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+  .binding-holes {
+    display: flex;
+    justify-content: space-evenly;
+    padding: 0 18px;
+    margin-bottom: 14px;
+  }
+  .binding-holes span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--desk);
+    border: 1px solid #bdb3a2;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .year-num {
+    font-family: var(--font-serif);
+    font-size: clamp(44px, 8vw, 68px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    margin: 0;
+    color: var(--rule-strong);
+  }
+  .year-sub { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-soft); letter-spacing: 0.04em; }
+  .year-note { margin: 6px 0 0; font-size: 11.5px; color: #857c6f; }
+
+  .calendar-stack { display: flex; flex-direction: column; gap: 28px; }
+  body.hide-early .ms[data-m="1"], body.hide-early .ms[data-m="2"] { display: none; }
+
+  .ms {
+    background: var(--paper);
+    border: 1px solid #d4cbb9;
+    border-radius: 3px;
+    box-shadow: 0 10px 26px rgba(44,40,35,0.11), 0 1px 0 rgba(255,255,255,0.8) inset;
+    padding: 14px 20px 22px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .mh {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 2.5px solid var(--rule-strong);
+    padding-bottom: 8px;
+    margin-bottom: 2px;
+  }
+  .mh-l { display: flex; align-items: baseline; gap: 10px; }
+  .mn {
+    font-family: var(--font-serif);
+    font-size: clamp(32px, 6vw, 46px);
+    font-weight: 800;
+    line-height: 0.95;
+    color: var(--rule-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .ml { display: flex; flex-direction: column; line-height: 1.15; }
+  .me { font-family: var(--font-serif); font-size: 15px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink); }
+  .mk-ko { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b6358;
+    background: #f1ece2;
+    border: 1px solid #dbd2c2;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .tag.on { color: #1e293b; background: #eef2ff; border-color: #c7d2fe; }
+
+  .dow {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border: 1px solid var(--rule);
+    border-top: none;
+    border-bottom: 1.5px solid var(--rule-strong);
+    background: #f7f3eb;
+  }
+  .dow div {
+    text-align: center;
+    padding: 7px 2px;
+    font-size: 12px;
+    font-weight: 800;
+    border-right: 1px solid var(--rule);
+  }
+  .dow div:last-child { border-right: none; }
+  .dow span { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.7; margin-top: 1px; letter-spacing: 0.06em; }
+  .dow .sun { color: var(--sun); }
+  .dow .sat { color: var(--sat); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-left: 1px solid var(--rule);
+  }
+  .c {
+    position: relative;
+    min-height: 88px;
+    padding: 5px 6px 6px;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  .c.e { background: var(--paper-empty); }
+  .c.d { cursor: pointer; transition: background 0.1s ease; }
+  .c.d:hover { background: #f5efe1; }
+  .c.d:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; z-index: 2; }
+  .c.out { background: var(--paper-muted); }
+  .c.out .ch { opacity: 0.48; }
+  .c.out:hover { background: #ece5d8; }
+  .c.today { box-shadow: inset 0 0 0 2px #1e293b; }
+
+  .ch { display: flex; align-items: baseline; gap: 4px; min-height: 18px; flex-wrap: wrap; }
+  .c b { font-size: 14px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .grid > .c:nth-child(7n+1) b { color: var(--sun); }
+  .grid > .c:nth-child(7n) b { color: var(--sat); }
+  .c.h b { color: var(--sun) !important; }
+  .c i {
+    font-style: normal;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--sun);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    word-break: keep-all;
+  }
+  .tb {
+    margin-left: auto;
+    font-size: 9px;
+    font-weight: 800;
+    background: #1e293b;
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 3px;
+    line-height: 1.2;
+  }
+
+  .s { flex: 1; display: flex; align-items: center; justify-content: center; padding-top: 2px; }
+  .mk { width: 46px; height: 46px; display: block; }
+  .mO { color: var(--mark-o); }
+  .mT { color: var(--mark-t); }
+  .mX { color: var(--mark-x); }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30,41,59,0.95);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 60;
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 620px) {
+    body { padding: 10px 6px 48px; }
+    .ms { padding: 10px 8px 14px; }
+    .c { min-height: 60px; padding: 3px 3px 4px; }
+    .c b { font-size: 12px; }
+    .c i { font-size: 8px; }
+    .mk { width: 30px; height: 30px; }
+    .dow div { font-size: 11px; padding: 5px 1px; }
+    .dow span, .tb { display: none; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar, .toast { display: none !important; }
+    .wrap { max-width: 100%; }
+    .year-banner { box-shadow: none; border: 1px solid #999; border-top: 5px solid #222; margin-bottom: 16px; }
+    .calendar-stack { gap: 18px; }
+    .ms { box-shadow: none; border: 1px solid #bbb; padding: 10px 14px 14px; }
+    .c { min-height: 76px; }
+    .mk { width: 42px; height: 42px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="iO" viewBox="0 0 64 64"><path d="M32 10C46 9 56 19 55 33C54 47 43 56 30 55C16 54 8 44 9 30C10 17 20 10 34 11" fill="none" stroke="currentColor" stroke-width="5.8" stroke-linecap="round"/></symbol>
+  <symbol id="iT" viewBox="0 0 64 64"><path d="M32 11L54 51L10 51Z" fill="none" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="iX" viewBox="0 0 64 64"><path d="M14 14L50 50M50 14L14 50" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="wrap">
+  <div class="toolbar">
+    <div class="toolbar-top">
+      <div class="title-box">
+        <span class="toolbar-title">2026 아날로그 캘린더</span>
+        <span class="file-status" id="fileStatus">초기 파일 상태 (수정은 브라우저·뷰어에서)</span>
+      </div>
+      <div class="actions">
+        <button id="btnLink" class="btn-link">파일 연결 (자동 저장)</button>
+        <button id="btnSave" class="btn-save">HTML 저장</button>
+        <button id="btnRandom">랜덤 다시 섞기</button>
+        <button id="btnToggleEarly">1·2월 숨기기</button>
+        <button id="btnPrint">인쇄 / PDF</button>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stats-chips" id="stats">
+        <span class="chip">대상 3/2~12/31 · 305일</span>
+        <span class="chip chip-o">◯ 244 (80.0%)</span>
+        <span class="chip chip-t">△ 34 (11.1%)</span>
+        <span class="chip chip-x">✕ 27 (8.9%)</span>
+        <span class="chip">7/21~8/20 ◯ 28/31 (90.3%)</span>
+        <span class="chip">일요일 ✕ 0</span>
+        <span class="chip">빈칸 0</span>
+      </div>
+      <span class="tip-text">좌클릭: ◯→△→✕→빈칸 · 우클릭: 역순 (Quick Look은 보기 전용)</span>
+    </div>
+  </div>
+
+  <header class="year-banner">
+    <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <h1 class="year-num">2026</h1>
+    <p class="year-sub">丙午年 · 2026년 전체 달력 (1월 ~ 12월)</p>
+    <p class="year-note">3/2~12/31 (305일) · ◯ 80% · 일요일 ✕ 제외 · 7/21~8/20 ◯ 90%+ · 지정 날짜 반영</p>
+  </header>
+
+  <main class="calendar-stack" id="calendar">
+    <!-- 1월 -->
+    <section class="ms" data-m="1">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">1</div><div class="ml"><span class="me">JANUARY</span><span class="mk-ko">2026년 1월</span></div></div><span class="tag">표시 구간 이전</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d out h" data-k="2026-01-01"><div class="ch"><b>1</b><i>신정</i></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-02"><div class="ch"><b>2</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-03"><div class="ch"><b>3</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-04"><div class="ch"><b>4</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-05"><div class="ch"><b>5</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-06"><div class="ch"><b>6</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-07"><div class="ch"><b>7</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-08"><div class="ch"><b>8</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-09"><div class="ch"><b>9</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-10"><div class="ch"><b>10</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-11"><div class="ch"><b>11</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-12"><div class="ch"><b>12</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-13"><div class="ch"><b>13</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-14"><div class="ch"><b>14</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-15"><div class="ch"><b>15</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-16"><div class="ch"><b>16</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-17"><div class="ch"><b>17</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-18"><div class="ch"><b>18</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-19"><div class="ch"><b>19</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-20"><div class="ch"><b>20</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-21"><div class="ch"><b>21</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-22"><div class="ch"><b>22</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-23"><div class="ch"><b>23</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-24"><div class="ch"><b>24</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-25"><div class="ch"><b>25</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-26"><div class="ch"><b>26</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-27"><div class="ch"><b>27</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-28"><div class="ch"><b>28</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-29"><div class="ch"><b>29</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-30"><div class="ch"><b>30</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-01-31"><div class="ch"><b>31</b></div><span class="s"></span></div>
+      </div>
+    </section>
+
+    <!-- 2월 -->
+    <section class="ms" data-m="2">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">2</div><div class="ml"><span class="me">FEBRUARY</span><span class="mk-ko">2026년 2월</span></div></div><span class="tag">표시 구간 이전</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c d out" data-k="2026-02-01"><div class="ch"><b>1</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-02"><div class="ch"><b>2</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-03"><div class="ch"><b>3</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-04"><div class="ch"><b>4</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-05"><div class="ch"><b>5</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-06"><div class="ch"><b>6</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-07"><div class="ch"><b>7</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-08"><div class="ch"><b>8</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-09"><div class="ch"><b>9</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-10"><div class="ch"><b>10</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-11"><div class="ch"><b>11</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-12"><div class="ch"><b>12</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-13"><div class="ch"><b>13</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-14"><div class="ch"><b>14</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-15"><div class="ch"><b>15</b></div><span class="s"></span></div>
+        <div class="c d out h" data-k="2026-02-16"><div class="ch"><b>16</b><i>설날 연휴</i></div><span class="s"></span></div>
+        <div class="c d out h" data-k="2026-02-17"><div class="ch"><b>17</b><i>설날</i></div><span class="s"></span></div>
+        <div class="c d out h" data-k="2026-02-18"><div class="ch"><b>18</b><i>설날 연휴</i></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-19"><div class="ch"><b>19</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-20"><div class="ch"><b>20</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-21"><div class="ch"><b>21</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-22"><div class="ch"><b>22</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-23"><div class="ch"><b>23</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-24"><div class="ch"><b>24</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-25"><div class="ch"><b>25</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-26"><div class="ch"><b>26</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-27"><div class="ch"><b>27</b></div><span class="s"></span></div>
+        <div class="c d out" data-k="2026-02-28"><div class="ch"><b>28</b></div><span class="s"></span></div>
+      </div>
+    </section>
+
+    <!-- 3월 (3/2~3/31: O 24, T 4, X 2) -->
+    <section class="ms" data-m="3">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">3</div><div class="ml"><span class="me">MARCH</span><span class="mk-ko">2026년 3월</span></div></div><span class="tag on">3월 2일부터 표시</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c d out h" data-k="2026-03-01"><div class="ch"><b>1</b><i>삼일절</i></div><span class="s"></span></div>
+        <div class="c d h O" data-k="2026-03-02"><div class="ch"><b>2</b><i>대체공휴일</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-03-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-03-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-03-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-03-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-03-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-03-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-03-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 4월 (O 23, T 3, X 4 — 4/28~30 고정 X) -->
+    <section class="ms" data-m="4">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">4</div><div class="ml"><span class="me">APRIL</span><span class="mk-ko">2026년 4월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d O" data-k="2026-04-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-04-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-04-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-04-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-04-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-04-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-04-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d X" data-k="2026-04-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d X" data-k="2026-04-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 5월 (O 25, T 4, X 2) -->
+    <section class="ms" data-m="5">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">5</div><div class="ml"><span class="me">MAY</span><span class="mk-ko">2026년 5월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d h O" data-k="2026-05-01"><div class="ch"><b>1</b><i>노동절</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-05-05"><div class="ch"><b>5</b><i>어린이날</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-05-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-05-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-05-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-05-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h T" data-k="2026-05-24"><div class="ch"><b>24</b><i>부처님오신날</i></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d h O" data-k="2026-05-25"><div class="ch"><b>25</b><i>대체공휴일</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-05-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-05-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 6월 (O 24, T 3, X 3 — 6/30 고정 X) -->
+    <section class="ms" data-m="6">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">6</div><div class="ml"><span class="me">JUNE</span><span class="mk-ko">2026년 6월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div>
+        <div class="c d O" data-k="2026-06-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-06-03"><div class="ch"><b>3</b><i>지방선거</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-06-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-06-06"><div class="ch"><b>6</b><i>현충일</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-06-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-06-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-06-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-06-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-06-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-06-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 7월 (O 24, T 4, X 3 — 7/1~2 고정 X, 7/21~31: O 10, T 1) -->
+    <section class="ms" data-m="7">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">7</div><div class="ml"><span class="me">JULY</span><span class="mk-ko">2026년 7월</span></div></div><span class="tag on">표시 구간 · 21일부터 ◯ 집중</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d X" data-k="2026-07-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d X" data-k="2026-07-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-07-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-07-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-07-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-07-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d h O" data-k="2026-07-17"><div class="ch"><b>17</b><i>제헌절</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-07-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-07-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 8월 (O 26, T 3, X 2 — 8/1~20: O 18, T 1, X 1) -->
+    <section class="ms" data-m="8">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">8</div><div class="ml"><span class="me">AUGUST</span><span class="mk-ko">2026년 8월</span></div></div><span class="tag on">표시 구간 · 20일까지 ◯ 집중</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d O" data-k="2026-08-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-08-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-08-15"><div class="ch"><b>15</b><i>광복절</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-08-17"><div class="ch"><b>17</b><i>대체공휴일</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-08-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-08-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-08-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-08-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-08-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 9월 (O 24, T 4, X 2) -->
+    <section class="ms" data-m="9">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">9</div><div class="ml"><span class="me">SEPTEMBER</span><span class="mk-ko">2026년 9월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div>
+        <div class="c d O" data-k="2026-09-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-09-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-09-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-09-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-09-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-09-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-09-24"><div class="ch"><b>24</b><i>추석 연휴</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-09-25"><div class="ch"><b>25</b><i>추석</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-09-26"><div class="ch"><b>26</b><i>추석 연휴</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-09-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-09-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 10월 (O 24, T 3, X 4 — 10/19~21 고정 X) -->
+    <section class="ms" data-m="10">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">10</div><div class="ml"><span class="me">OCTOBER</span><span class="mk-ko">2026년 10월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+        <div class="c d O" data-k="2026-10-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-10-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d h O" data-k="2026-10-03"><div class="ch"><b>3</b><i>개천절</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-10-05"><div class="ch"><b>5</b><i>대체공휴일</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-10-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-10-09"><div class="ch"><b>9</b><i>한글날</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-10-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-10-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d X" data-k="2026-10-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d X" data-k="2026-10-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-10-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-10-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+      </div>
+    </section>
+
+    <!-- 11월 (O 25, T 3, X 2) -->
+    <section class="ms" data-m="11">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">11</div><div class="ml"><span class="me">NOVEMBER</span><span class="mk-ko">2026년 11월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c d O" data-k="2026-11-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-11-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-11-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-11-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-11-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-25"><div class="ch"><b>25</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-11-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-11-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+
+    <!-- 12월 (O 25, T 3, X 3 — 12/15·17 고정 X, 12/16 고정 O) -->
+    <section class="ms" data-m="12">
+      <div class="binding-holes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="mh"><div class="mh-l"><div class="mn">12</div><div class="ml"><span class="me">DECEMBER</span><span class="mk-ko">2026년 12월</span></div></div><span class="tag on">표시 구간</span></div>
+      <div class="dow"><div class="sun">일<span>SUN</span></div><div>월<span>MON</span></div><div>화<span>TUE</span></div><div>수<span>WED</span></div><div>목<span>THU</span></div><div>금<span>FRI</span></div><div class="sat">토<span>SAT</span></div></div>
+      <div class="grid">
+        <div class="c e"></div><div class="c e"></div>
+        <div class="c d O" data-k="2026-12-01"><div class="ch"><b>1</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-02"><div class="ch"><b>2</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-12-03"><div class="ch"><b>3</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-04"><div class="ch"><b>4</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-05"><div class="ch"><b>5</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-06"><div class="ch"><b>6</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-07"><div class="ch"><b>7</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-12-08"><div class="ch"><b>8</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-09"><div class="ch"><b>9</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-10"><div class="ch"><b>10</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-11"><div class="ch"><b>11</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-12"><div class="ch"><b>12</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-12-13"><div class="ch"><b>13</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-14"><div class="ch"><b>14</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-12-15"><div class="ch"><b>15</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-16"><div class="ch"><b>16</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d X" data-k="2026-12-17"><div class="ch"><b>17</b></div><span class="s"><svg class="mk mX"><use href="#iX"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-18"><div class="ch"><b>18</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-19"><div class="ch"><b>19</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-20"><div class="ch"><b>20</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-21"><div class="ch"><b>21</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-22"><div class="ch"><b>22</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d T" data-k="2026-12-23"><div class="ch"><b>23</b></div><span class="s"><svg class="mk mT"><use href="#iT"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-24"><div class="ch"><b>24</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d h O" data-k="2026-12-25"><div class="ch"><b>25</b><i>성탄절</i></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-26"><div class="ch"><b>26</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-27"><div class="ch"><b>27</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-28"><div class="ch"><b>28</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-29"><div class="ch"><b>29</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-30"><div class="ch"><b>30</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c d O" data-k="2026-12-31"><div class="ch"><b>31</b></div><span class="s"><svg class="mk mO"><use href="#iO"/></svg></span></div>
+        <div class="c e"></div><div class="c e"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script id="state-data" type="application/json">{"savedAt":0,"marks":null}</script>
+<script>
+(() => {
+  const RANGE_START = "2026-03-02";
+  const RANGE_END = "2026-12-31";
+  const BOOST_START = "2026-07-21";
+  const BOOST_END = "2026-08-20";
+  const FIXED_X = new Set([
+    "2026-04-28", "2026-04-29", "2026-04-30",
+    "2026-06-30", "2026-07-01", "2026-07-02",
+    "2026-10-19", "2026-10-20", "2026-10-21",
+    "2026-12-15", "2026-12-17"
+  ]);
+  const FIXED_O = new Set(["2026-12-16"]);
+  const STORAGE_KEY = "analog_calendar_2026_v4";
+  const ORDER = ["O", "T", "X", ""];
+  const LABEL = { O: "동그라미", T: "세모", X: "엑스", "": "빈칸" };
+  const SVG_USE = {
+    O: '<svg class="mk mO"><use href="#iO"/></svg>',
+    T: '<svg class="mk mT"><use href="#iT"/></svg>',
+    X: '<svg class="mk mX"><use href="#iX"/></svg>',
+    "": ""
+  };
+
+  const inRange = (k) => k >= RANGE_START && k <= RANGE_END;
+  const inBoost = (k) => k >= BOOST_START && k <= BOOST_END;
+  const isSunday = (k) => {
+    const [y, m, d] = k.split("-").map(Number);
+    return new Date(y, m - 1, d).getDay() === 0;
+  };
+  const pct = (n, total) => (total ? ((n / total) * 100).toFixed(1) : "0.0");
+
+  const cells = Array.from(document.querySelectorAll(".c.d[data-k]"));
+  const cellMap = new Map(cells.map((el) => [el.dataset.k, el]));
+  const rangeKeys = cells.map((el) => el.dataset.k).filter(inRange);
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function generateWeightedMarks() {
+    const next = {};
+    for (const k of rangeKeys) {
+      if (FIXED_X.has(k)) next[k] = "X";
+      else if (FIXED_O.has(k)) next[k] = "O";
+    }
+
+    const boostKeys = rangeKeys.filter((k) => inBoost(k) && !FIXED_X.has(k) && !FIXED_O.has(k));
+    const otherKeys = rangeKeys.filter((k) => !inBoost(k) && !FIXED_X.has(k) && !FIXED_O.has(k));
+
+    // 7/21~8/20 (31일): O 28~29개 (90.3%~93.5%), 일요일 X 제외
+    const boostShuffled = shuffle(boostKeys);
+    const boostTargetO = 28 + Math.floor(Math.random() * 2);
+    boostShuffled.forEach((k, idx) => {
+      if (idx < boostTargetO) {
+        next[k] = "O";
+      } else {
+        next[k] = !isSunday(k) && Math.random() < 0.45 ? "X" : "T";
+      }
+    });
+
+    // 전체 305일 중 O를 정확히 244일 (80.0%)로 맞춤
+    const fixedOCount = rangeKeys.filter((k) => FIXED_O.has(k)).length;
+    const otherTargetO = Math.max(0, Math.min(otherKeys.length, 244 - fixedOCount - boostTargetO));
+    const otherShuffled = shuffle(otherKeys);
+    otherShuffled.forEach((k, idx) => {
+      if (idx < otherTargetO) {
+        next[k] = "O";
+      } else {
+        next[k] = !isSunday(k) && Math.random() < 0.42 ? "X" : "T";
+      }
+    });
+
+    return next;
+  }
+
+  function readDomMarks() {
+    const obj = {};
+    for (const el of cells) {
+      for (const m of ["O", "T", "X"]) {
+        if (el.classList.contains(m)) {
+          obj[el.dataset.k] = m;
+          break;
+        }
+      }
+    }
+    return obj;
+  }
+
+  function readEmbedded() {
+    try {
+      const p = JSON.parse(document.getElementById("state-data").textContent.trim());
+      return {
+        savedAt: Number(p.savedAt) || 0,
+        marks: p.marks && typeof p.marks === "object" ? p.marks : null
+      };
+    } catch (_) {
+      return { savedAt: 0, marks: null };
+    }
+  }
+
+  function readLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      return p && typeof p === "object" && p.marks ? p : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeLocal(baseSavedAt, marksObj, isDirty) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ baseSavedAt, dirty: isDirty, marks: marksObj }));
+    } catch (_) {}
+  }
+
+  const embedded = readEmbedded();
+  const local = readLocal();
+  let savedAt = embedded.savedAt;
+  let marks = embedded.marks || readDomMarks();
+  let dirty = false;
+
+  if (local && local.baseSavedAt === embedded.savedAt) {
+    marks = local.marks;
+    dirty = Boolean(local.dirty);
+  }
+
+  let fileHandle = null;
+  let isWriting = false;
+  let writePending = false;
+  let writeTimer = null;
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function setStatus(txt, mode) {
+    const el = document.getElementById("fileStatus");
+    el.textContent = txt;
+    el.className = "file-status" + (mode ? " " + mode : "");
+  }
+
+  function refreshStatus() {
+    if (fileHandle) {
+      setStatus(dirty ? `파일 저장 중... (${fileHandle.name})` : `자동 저장 연결됨 (${fileHandle.name})`, dirty ? "dirty" : "connected");
+    } else if (dirty) {
+      setStatus("미저장 변경사항 있음 (HTML 저장 또는 파일 연결)", "dirty");
+    } else {
+      setStatus("저장된 파일 상태 (클릭하여 변경)", "");
+    }
+  }
+
+  function paintCell(k) {
+    const el = cellMap.get(k);
+    if (!el) return;
+    const v = marks[k] || "";
+    el.classList.remove("O", "T", "X");
+    if (v) el.classList.add(v);
+    const slot = el.querySelector(".s");
+    if (slot) slot.innerHTML = SVG_USE[v] || "";
+    const hol = el.querySelector("i");
+    const extra = hol ? ` (${hol.textContent})` : "";
+    el.setAttribute("aria-label", `${k}${extra}: ${LABEL[v]}`);
+  }
+
+  function updateStats() {
+    let cO = 0, cT = 0, cX = 0, cE = 0, bTotal = 0, bO = 0, sunX = 0;
+    for (const k of rangeKeys) {
+      const v = marks[k] || "";
+      if (v === "O") cO++;
+      else if (v === "T") cT++;
+      else if (v === "X") { cX++; if (isSunday(k)) sunX++; }
+      else cE++;
+      if (inBoost(k)) { bTotal++; if (v === "O") bO++; }
+    }
+    const total = rangeKeys.length;
+    document.getElementById("stats").innerHTML = `
+      <span class="chip">대상 3/2~12/31 · ${total}일</span>
+      <span class="chip chip-o">◯ ${cO} (${pct(cO, total)}%)</span>
+      <span class="chip chip-t">△ ${cT} (${pct(cT, total)}%)</span>
+      <span class="chip chip-x">✕ ${cX} (${pct(cX, total)}%)</span>
+      <span class="chip">7/21~8/20 ◯ ${bO}/${bTotal} (${pct(bO, bTotal)}%)</span>
+      <span class="chip">일요일 ✕ ${sunX}</span>
+      <span class="chip">빈칸 ${cE}</span>
+    `;
+  }
+
+  function hydrateAll() {
+    for (const k of cellMap.keys()) paintCell(k);
+    updateStats();
+    refreshStatus();
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const todayCell = cellMap.get(todayKey);
+  if (todayCell) {
+    todayCell.classList.add("today");
+    const ch = todayCell.querySelector(".ch");
+    if (ch && !ch.querySelector(".tb")) {
+      const tb = document.createElement("span");
+      tb.className = "tb";
+      tb.textContent = "오늘";
+      ch.appendChild(tb);
+    }
+  }
+
+  function buildSerializedHtml(newSavedAt) {
+    const clone = document.documentElement.cloneNode(true);
+    const dataNode = clone.querySelector("#state-data");
+    dataNode.textContent = JSON.stringify({ savedAt: newSavedAt, marks }).replace(/</g, "\\u003c");
+    const toastNode = clone.querySelector("#toast");
+    if (toastNode) toastNode.classList.remove("show");
+    const statusNode = clone.querySelector("#fileStatus");
+    if (statusNode) {
+      statusNode.textContent = "저장된 파일 상태 (클릭하여 변경)";
+      statusNode.className = "file-status";
+    }
+    clone.querySelectorAll(".c.today").forEach((el) => el.classList.remove("today"));
+    clone.querySelectorAll(".tb").forEach((el) => el.remove());
+    return "<!DOCTYPE html>\n" + clone.outerHTML;
+  }
+
+  async function flushWrite() {
+    if (!fileHandle) return;
+    if (isWriting) { writePending = true; return; }
+    isWriting = true;
+    try {
+      const nextSavedAt = Date.now();
+      const html = buildSerializedHtml(nextSavedAt);
+      const writable = await fileHandle.createWritable();
+      await writable.write(html);
+      await writable.close();
+      savedAt = nextSavedAt;
+      dirty = false;
+      writeLocal(savedAt, marks, false);
+      refreshStatus();
+    } catch (err) {
+      console.error(err);
+      showToast("파일 자동 저장 실패 — [HTML 저장] 버튼을 이용해 주세요.");
+      setStatus("자동 저장 오류 — HTML 저장 이용", "dirty");
+    } finally {
+      isWriting = false;
+      if (writePending) { writePending = false; flushWrite(); }
+    }
+  }
+
+  function scheduleWrite() {
+    if (!fileHandle) return;
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(flushWrite, 220);
+  }
+
+  function cycle(k, dir) {
+    const cur = marks[k] || "";
+    const next = ORDER[(ORDER.indexOf(cur) + dir + ORDER.length) % ORDER.length];
+    if (next === "") delete marks[k];
+    else marks[k] = next;
+    paintCell(k);
+    dirty = true;
+    writeLocal(savedAt, marks, true);
+    updateStats();
+    refreshStatus();
+    scheduleWrite();
+  }
+
+  for (const el of cells) {
+    const k = el.dataset.k;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.addEventListener("click", () => cycle(k, 1));
+    el.addEventListener("contextmenu", (e) => { e.preventDefault(); cycle(k, -1); });
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cycle(k, 1); }
+    });
+  }
+
+  document.getElementById("btnLink").addEventListener("click", async () => {
+    if (!window.showSaveFilePicker) {
+      showToast("이 환경에서는 직접 덮어쓰기를 지원하지 않습니다. [HTML 저장]을 이용해 주세요.");
+      return;
+    }
+    try {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: "2026_calendar.html",
+        types: [{ description: "HTML 파일", accept: { "text/html": [".html"] } }]
+      });
+      await flushWrite();
+      showToast("연결 완료! 이제 클릭할 때마다 파일이 자동 저장됩니다.");
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      showToast("파일 연결에 실패했습니다. [HTML 저장]을 이용해 주세요.");
+    }
+  });
+
+  document.getElementById("btnSave").addEventListener("click", () => {
+    const nextSavedAt = Date.now();
+    const html = buildSerializedHtml(nextSavedAt);
+    savedAt = nextSavedAt;
+    dirty = false;
+    writeLocal(savedAt, marks, false);
+    refreshStatus();
+
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileHandle ? fileHandle.name : "2026_calendar.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("변경 사항이 반영된 단일 HTML 파일을 저장했습니다.");
+  });
+
+  document.getElementById("btnRandom").addEventListener("click", () => {
+    if (!confirm("조건(전체 ◯ 80%, 일요일 ✕ 제외, 7/21~8/20 ◯ 90% 이상, 지정 날짜 고정)을 유지한 채 다시 랜덤 배치할까요?")) return;
+    const kept = {};
+    for (const [k, v] of Object.entries(marks)) {
+      if (!inRange(k)) kept[k] = v;
+    }
+    marks = { ...kept, ...generateWeightedMarks() };
+    dirty = true;
+    writeLocal(savedAt, marks, true);
+    hydrateAll();
+    scheduleWrite();
+    showToast("조건에 맞춰 3/2~12/31을 다시 랜덤 배치했습니다.");
+  });
+
+  const btnToggle = document.getElementById("btnToggleEarly");
+  btnToggle.addEventListener("click", () => {
+    document.body.classList.toggle("hide-early");
+    btnToggle.textContent = document.body.classList.contains("hide-early") ? "1·2월 보이기" : "1·2월 숨기기";
+  });
+
+  document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+  hydrateAll();
+})();
+</script>
+</body>
+</html>
